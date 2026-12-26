@@ -1,5 +1,5 @@
 
-name: YouTube to GitHub Release
+name: Download DATASUS and Create Release
 
 on:
   workflow_dispatch:
@@ -15,35 +15,35 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          python -m pip install -U yt-dlp
+          sudo apt-get install -y curl unzip
 
-
-      - name: Download video
-        env:
-          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
+      - name: Download DATASUS ZIP
         run: |
-          printf '%s' "$YOUTUBE_COOKIES" > cookies.txt
-          chmod 600 cookies.txt
+          URL="https://cnes.datasus.gov.br/EstatisticasServlet?path=SCNES4880-ATUALIZACAO.ZIP"
 
-          yt-dlp \
-            --cookies cookies.txt \
-            --no-playlist \
-            -f "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4]/b" \
-            --merge-output-format mp4 \
-            -o "video.mp4" \
-            "https://www.youtube.com/watch?v=OrxmtDw4pVI"
+          curl -fL \
+            --retry 3 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 600 \
+            -A "Mozilla/5.0" \
+            "$URL" \
+            -o SCNES4880-ATUALIZACAO.ZIP
 
-          rm -f cookies.txt
+          echo "Checking downloaded file..."
+          ls -lh SCNES4880-ATUALIZACAO.ZIP
 
+          unzip -t SCNES4880-ATUALIZACAO.ZIP
 
-      - name: Create Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: youtube-OrxmtDw4pVI
-          name: YouTube Video - OrxmtDw4pVI
-          body: "Video downloaded from YouTube."
-          files: video.mp4
+          tag_name: datasus-scnes-atualizacao
+          name: DATASUS - Atualização SCNES
+          body: |
+            Arquivo de atualização baixado do DATASUS.
+          files: SCNES4880-ATUALIZACAO.ZIP
+          overwrite_files: true
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
