@@ -1,0 +1,39 @@
+
+name: YouTube to GitHub Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install -U yt-dlp
+
+      - name: Download video
+        run: |
+          yt-dlp \
+            --no-playlist \
+            -f "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4]/b" \
+            --merge-output-format mp4 \
+            -o "video.mp4" \
+            "https://www.youtube.com/watch?v=OrxmtDw4pVI"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: youtube-OrxmtDw4pVI
+          name: YouTube Video - OrxmtDw4pVI
+          body: "Video downloaded from YouTube."
+          files: video.mp4
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
