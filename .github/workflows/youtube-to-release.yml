@@ -18,14 +18,24 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install -U yt-dlp
 
+
       - name: Download video
+        env:
+          YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
         run: |
+          printf '%s' "$YOUTUBE_COOKIES" > cookies.txt
+          chmod 600 cookies.txt
+
           yt-dlp \
+            --cookies cookies.txt \
             --no-playlist \
             -f "bv*[ext=mp4][height<=1080]+ba[ext=m4a]/b[ext=mp4]/b" \
             --merge-output-format mp4 \
             -o "video.mp4" \
             "https://www.youtube.com/watch?v=OrxmtDw4pVI"
+
+          rm -f cookies.txt
+
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
